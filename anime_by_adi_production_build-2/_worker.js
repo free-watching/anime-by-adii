@@ -827,13 +827,21 @@ export default {
 
     // 8. Static Assets + SPA Fallback
     if (env && env.ASSETS) {
-      const assetRes = await env.ASSETS.fetch(request);
-      if (assetRes.status === 404 && !pathname.includes('.')) {
-        return env.ASSETS.fetch(new Request(new URL('/index.html', request.url), request));
+      try {
+        if (pathname === '/' || pathname === '') {
+          const homeRes = await env.ASSETS.fetch(new Request(new URL('/index.html', request.url), { method: 'GET' }));
+          if (homeRes.ok) return homeRes;
+        }
+        const assetRes = await env.ASSETS.fetch(request);
+        if (assetRes.status === 404 && !pathname.includes('.')) {
+          return await env.ASSETS.fetch(new Request(new URL('/index.html', request.url), { method: 'GET' }));
+        }
+        return assetRes;
+      } catch {
+        return await env.ASSETS.fetch(new Request(new URL('/index.html', request.url), { method: 'GET' }));
       }
-      return assetRes;
     }
 
-    return new Response('Not found', { status: 404 });
+    return new Response('Static assets binding (ASSETS) not configured.', { status: 404 });
   },
 };
